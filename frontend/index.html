@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verdant — AI Crop Disease Detection</title>
+    <meta name="description" content="Upload a leaf image to instantly detect crop diseases using AI. Supports Apple, Corn, Grape, Potato, Tomato, and more.">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+
+    <!-- ===== Navbar ===== -->
+    <nav class="navbar" id="navbar">
+        <a class="navbar-brand" href="#">
+            <div class="navbar-logo">V</div>
+            <div>
+                <div class="navbar-title">Verdant<span>.</span></div>
+                <div class="navbar-subtitle">AI Disease Detection</div>
+            </div>
+        </a>
+    </nav>
+
+    <!-- ===== Main Content ===== -->
+    <main class="main-content">
+        <div class="container">
+
+            <!-- Hero Section -->
+            <section class="hero-section" id="heroSection">
+                <h1 class="hero-title">
+                    Diagnose Plant Diseases <span class="leaf-icon">🍃</span>
+                </h1>
+                <p class="hero-subtitle">
+                    Upload an image of a <strong>single leaf</strong> from a supported plant to automatically detect and identify diseases with AI.
+                </p>
+                <div class="supported-plants">
+                    <span class="plant-tag">🍎 Apple</span>
+                    <span class="plant-tag">🫑 Bell Pepper</span>
+                    <span class="plant-tag">🫐 Blueberry</span>
+                    <span class="plant-tag">🍒 Cherry</span>
+                    <span class="plant-tag">🌽 Corn</span>
+                    <span class="plant-tag">🍇 Grape</span>
+                    <span class="plant-tag">🍑 Peach</span>
+                    <span class="plant-tag">🥔 Potato</span>
+                    <span class="plant-tag">🫐 Raspberry</span>
+                    <span class="plant-tag">🫘 Soybean</span>
+                    <span class="plant-tag">🍓 Strawberry</span>
+                    <span class="plant-tag">🎃 Squash</span>
+                    <span class="plant-tag">🍅 Tomato</span>
+                </div>
+            </section>
+
+            <!-- Main Card -->
+            <div class="glass-card">
+                <div class="card-inner">
+
+                    <!-- STATE: Upload -->
+                    <div id="stateUpload">
+                        <div class="upload-zone" id="uploadZone">
+                            <input type="file" id="imageInput" accept="image/*">
+                            <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            <p class="upload-title">Drag &amp; drop your leaf image here</p>
+                            <p class="upload-hint">or click anywhere to browse your files</p>
+                            <div class="upload-formats">
+                                <span class="format-badge">JPG</span>
+                                <span class="format-badge">PNG</span>
+                                <span class="format-badge">WEBP</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STATE: Loading -->
+                    <div id="stateLoading" class="state-hidden">
+                        <div class="loading-container">
+                            <div class="spinner-wrapper">
+                                <div class="spinner-ring"></div>
+                                <div class="spinner-ring"></div>
+                                <div class="spinner-ring"></div>
+                            </div>
+                            <p class="loading-text">Analyzing your leaf...</p>
+                            <p class="loading-subtext">Running YOLO AI inference on the uploaded image</p>
+                        </div>
+                    </div>
+
+                    <!-- STATE: Results -->
+                    <div id="stateResults" class="state-hidden">
+                        <div class="results-header">
+                            <h2 class="results-title">
+                                <span class="dot"></span>
+                                Analysis Results
+                            </h2>
+                            <button id="resetBtn" class="btn-reset">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                Analyze Another
+                            </button>
+                        </div>
+
+                        <!-- Image + Canvas Viewport -->
+                        <div class="image-viewport" id="imageViewport">
+                            <img id="sourceImage" alt="Uploaded leaf image">
+                            <canvas id="detectionCanvas"></canvas>
+                        </div>
+
+                        <!-- Detection Cards -->
+                        <div class="detections-grid" id="detectionsGrid">
+                            <!-- Dynamically injected -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===== Footer ===== -->
+    <footer class="footer">
+        <p>&copy; 2026 Team Verdant &middot; Artificial Intelligence Lab &middot; Crop Disease Detection System</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

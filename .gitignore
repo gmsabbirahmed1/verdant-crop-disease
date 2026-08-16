@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Django
+db.sqlite3
+*.log
+media/
+
+# YOLO model weights (too large for git)
+*.pt
+runs/
+backend/runs/
+
+# Dataset archives
+*.zip
+backend/datasets/
+backend/synthetic_dataset/
+
+# Agents / Gemini
+.agents/
+.gemini/
