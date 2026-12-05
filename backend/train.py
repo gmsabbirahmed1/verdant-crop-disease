@@ -1,80 +1,123 @@
-import os
-import shutil
-from ultralytics import YOLO
+"""
+Train the Verdant crop disease model and install it for the API.
 
-def train_custom_model(data_yaml_path, epochs=50, imgsz=640, batch=16):
-    """
-    Trains a custom YOLOv8 model on the provided dataset.
-    
-    Args:
-        data_yaml_path (str): Path to the dataset's data.yaml file.
-        epochs (int): Number of training epochs.
-        imgsz (int): Image size for training.
-        batch (int): Batch size.
-    """
-    print("🚀 Starting training process for Verdant Crop Disease Detection...")
-    
-    # 1. Load a pre-trained YOLOv8 model (nano version for speed)
-    print("📦 Loading pre-trained YOLOv8n model as a starting point...")
-    model = YOLO("yolov8n.pt")
-    
-    # 2. Train the model
-    print(f"🏋️ Training model for {epochs} epochs on dataset: {data_yaml_path}")
+Examples:
+    python train.py                                   # archive/data.yaml, 50 epochs, auto device
+    python train.py --epochs 100 --device 0           # first CUDA GPU
+    python train.py --base-model yolo11n.pt --device cpu
+    python train.py --base-model yolo11m.pt --epochs 150 --cos-lr   # best accuracy, needs a GPU
+"""
+import argparse
+import shutil
+import sys
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent
+DEFAULT_DATA = BACKEND_DIR.parent / 'archive' / 'data.yaml'
+MODEL_TARGET = BACKEND_DIR / 'model' / 'best.pt'
+
+
+def pick_device(requested):
+    """Return the requested device, or the best one available for 'auto'."""
+    if requested != 'auto':
+        return requested
     import torch
-    # Force CPU training as requested to avoid hanging the PC
-    device = "cpu"
-    print("⚠️ Training on CPU as requested. This may be slow.")
-        
-    import os
-    os.environ["SYCL_PI_LEVEL_ZERO_USE_IMMEDIATE_COMMANDLISTS"] = "1"
-    
-    results = model.train(
-        data=data_yaml_path,
+
+    if torch.cuda.is_available():
+        return '0'
+    if getattr(torch.backends, 'mps', None) and torch.backends.mps.is_available():
+        return 'mps'
+    return 'cpu'
+
+
+def train_custom_model(data_yaml, base_model='yolov8n.pt', epochs=50, imgsz=640,
+                       batch=16, device='auto', workers=0, patience=30, cos_lr=False):
+    """Train a YOLO detector on `data_yaml` and copy best.pt into backend/model/."""
+    from ultralytics import YOLO
+
+    device = pick_device(device)
+    print(f'Training {base_model} on {data_yaml} for {epochs} epochs (device={device})')
+
+    model = YOLO(base_model)
+    model.train(
+        data=str(data_yaml),
         epochs=epochs,
         imgsz=imgsz,
         batch=batch,
-        project="verdant_training",
-        name="crop_disease_model",
+        project=str(BACKEND_DIR / 'runs' / 'verdant_training'),
+        name='crop_disease_model',
         exist_ok=True,
         device=device,
-        amp=False,
-        workers=0,
-        plots=False
+        amp=device != 'cpu',
+        workers=workers,
+        patience=patience,
+        cos_lr=cos_lr,
+        plots=False,
     )
-    
-    # 3. Locate the trained best.pt weights
-    best_weights_path = os.path.join("runs", "detect", "verdant_training", "crop_disease_model", "weights", "best.pt")
-    
-    if os.path.exists(best_weights_path):
-        print(f"\n✅ Training complete! Best model saved at: {best_weights_path}")
-        
-        # 4. Copy best.pt to the backend's model directory
-        target_dir = os.path.join(os.path.dirname(__file__), "model")
-        os.makedirs(target_dir, exist_ok=True)
-        
-        target_path = os.path.join(target_dir, "best.pt")
-        
-        print(f"📂 Copying best.pt to the API model directory: {target_path}")
-        shutil.copy2(best_weights_path, target_path)
-        
-        print("\n🎉 Success! The custom model is now ready to be used by the Django API.")
-        print("You can start your server with: python manage.py runserver")
-    else:
-        print("\n❌ Error: Training completed but best.pt was not found.")
 
-if __name__ == "__main__":
-    print("=" * 60)
-    print("Team Verdant - YOLOv8 Custom Model Trainer")
-    print("=" * 60)
-    
-    yaml_path = input("Enter the absolute path to your dataset's data.yaml file: ").strip()
-    
-    if not os.path.exists(yaml_path):
-        print(f"❌ Error: Could not find data.yaml at '{yaml_path}'")
-        print("Please check the path and try again. If you downloaded from Roboflow, it should be in the extracted folder.")
-    else:
-        # Prompt for epochs
-        epochs_str = input("Enter number of epochs [default=50]: ").strip()
-        epochs = int(epochs_str) if epochs_str.isdigit() else 50
-        
-        train_custom_model(yaml_path, epochs=epochs)
+    # Ask the trainer where it saved the weights instead of guessing the folder,
+    # which changes between Ultralytics versions.
+    best = Path(model.trainer.best) if model.trainer and model.trainer.best else None
+    if best is None or not best.exists():
+        print('Error: training finished but best.pt was not found.', file=sys.stderr)
+        return None
+
+    evaluate_on_test_split(best, data_yaml, imgsz, device)
+
+    MODEL_TARGET.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(best, MODEL_TARGET)
+    print(f'Best weights: {best}')
+    print(f'Installed for the API at: {MODEL_TARGET}')
+    print('Start the server with: python manage.py runserver')
+    return MODEL_TARGET
+
+
+def evaluate_on_test_split(weights, data_yaml, imgsz, device):
+    """Score the trained weights on the held-out test split, if the dataset has one."""
+    import yaml
+    from ultralytics import YOLO
+
+    with open(data_yaml, encoding='utf-8') as f:
+        if not yaml.safe_load(f).get('test'):
+            return None
+
+    metrics = YOLO(str(weights)).val(data=str(data_yaml), split='test', imgsz=imgsz,
+                                     device=device, plots=False, verbose=False)
+    box = metrics.box
+    print(f'Test split: precision={box.mp:.3f} recall={box.mr:.3f} '
+          f'mAP50={box.map50:.3f} mAP50-95={box.map:.3f}')
+    return metrics
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--data', type=Path, default=DEFAULT_DATA,
+                        help=f'dataset data.yaml (default: {DEFAULT_DATA})')
+    parser.add_argument('--base-model', default='yolov8n.pt',
+                        help='pretrained weights to start from (default: yolov8n.pt)')
+    parser.add_argument('--epochs', type=int, default=50)
+    parser.add_argument('--imgsz', type=int, default=640)
+    parser.add_argument('--batch', type=int, default=16)
+    parser.add_argument('--device', default='auto',
+                        help="'auto', 'cpu', 'mps', or a CUDA index like '0' (default: auto)")
+    parser.add_argument('--workers', type=int, default=0,
+                        help='dataloader workers; 0 is safest on Windows (default: 0)')
+    parser.add_argument('--patience', type=int, default=30,
+                        help='stop after this many epochs without improvement (default: 30)')
+    parser.add_argument('--cos-lr', action='store_true', help='use a cosine learning-rate schedule')
+    args = parser.parse_args(argv)
+
+    data = args.data.resolve()
+    if not data.exists():
+        parser.error(f'could not find {data}')
+
+    result = train_custom_model(data, base_model=args.base_model, epochs=args.epochs,
+                                imgsz=args.imgsz, batch=args.batch, device=args.device,
+                                workers=args.workers, patience=args.patience,
+                                cos_lr=args.cos_lr)
+    return 0 if result else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

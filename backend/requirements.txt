@@ -1,39 +1,16 @@
-asgiref==3.12.1
-certifi==2026.7.22
-charset-normalizer==3.4.9
-contourpy==1.3.3
-cycler==0.12.1
+# Direct dependencies only; pip resolves the rest.
+# Django 6.1 requires Python 3.12 or newer.
 Django==6.1
-django-cors-headers==4.9.0
 djangorestframework==3.18.0
-filelock==3.29.0
-fonttools==4.63.0
-fsspec==2026.4.0
-idna==3.18
-Jinja2==3.1.6
-kiwisolver==1.5.0
-MarkupSafe==3.0.3
-matplotlib==3.11.1
-mpmath==1.3.0
-networkx==3.6.1
-numpy==2.4.4
-opencv-python==5.0.0.93
-packaging==26.3
+django-cors-headers==4.9.0
 pillow==12.2.0
-psutil==7.2.2
-pyparsing==3.3.2
-python-dateutil==2.9.0.post0
-PyYAML==6.0.3
-requests==2.34.2
-setuptools==78.1.0
-six==1.17.0
-sqlparse==0.5.5
-sympy==1.14.0
-torch==2.13.0
-torchaudio==2.11.0
-torchvision==0.28.0
-typing_extensions==4.15.0
-tzdata==2026.3
+
+# Inference / training. torch and torchvision must come from the same release
+# (torch 2.13 <-> torchvision 0.28). For a CUDA build, install torch first
+# from https://pytorch.org/get-started/locally/ and then run this file.
 ultralytics==8.4.116
-ultralytics-thop==2.1.6
-urllib3==2.7.0
+torch==2.13.0
+torchvision==0.28.0
+
+# Serves the static frontend from Django (single URL for page + API).
+whitenoise==6.12.0

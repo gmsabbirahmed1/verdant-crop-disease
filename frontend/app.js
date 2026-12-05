@@ -11,7 +11,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const resetBtn      = document.getElementById('resetBtn');
     const detectionsGrid = document.getElementById('detectionsGrid');
 
-    const API_URL = 'http://localhost:8000/api/detect/';
+    // When Django serves this page (local runserver or a deployment), call the API
+    // on the same origin. When the page is opened from disk or another dev server,
+    // fall back to the local Django backend.
+    const API_URL = (location.protocol === 'file:' || location.port === '5500')
+        ? 'http://localhost:8000/api/detect/'
+        : '/api/detect/';
 
     // --- Disease treatment tips (keyed by canonical names from backend) ---
     const treatmentTips = {
@@ -114,23 +119,32 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData();
         formData.append('image', file);
 
+        let response;
         try {
-            const response = await fetch(API_URL, {
+            response = await fetch(API_URL, {
                 method: 'POST',
                 body: formData,
             });
+        } catch (error) {
+            // Network failure: the backend is not reachable at all.
+            console.error('Error contacting backend:', error);
+            showState('upload');
+            showToast('Could not reach the server. Make sure the Django backend is running on port 8000.');
+            return;
+        }
 
+        try {
+            const data = await response.json().catch(() => ({}));
             if (!response.ok) {
-                throw new Error(`API error: ${response.status}`);
+                // The backend explains what went wrong (bad file, model not installed, ...).
+                throw new Error(data.error || `Server error (${response.status}).`);
             }
-
-            const data = await response.json();
             showState('results');
             renderDetections(data.detections);
         } catch (error) {
             console.error('Error processing image:', error);
             showState('upload');
-            showToast('Failed to process image. Make sure the Django backend is running on port 8000.');
+            showToast(error.message);
         }
     }
 

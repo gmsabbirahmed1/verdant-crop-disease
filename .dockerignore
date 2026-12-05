@@ -1,0 +1,10 @@
+.git
+archive/
+**/venv/
+**/__pycache__/
+**/*.pyc
+backend/runs/
+backend/db.sqlite3
+backend/datasets/
+backend/synthetic_dataset/
+*.zip

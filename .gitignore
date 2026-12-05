@@ -43,3 +43,6 @@ backend/synthetic_dataset/
 # Agents / Gemini
 .agents/
 .gemini/
+
+# Deployment build output
+dist/

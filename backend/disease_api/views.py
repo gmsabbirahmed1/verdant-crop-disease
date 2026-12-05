@@ -1,23 +1,53 @@
-from rest_framework.views import APIView
+import logging
+import threading
+
+from django.conf import settings
+from PIL import Image, ImageOps, UnidentifiedImageError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser, FormParser
-from django.core.files.storage import default_storage
-import os
-from ultralytics import YOLO
+from rest_framework.views import APIView
 
-# Create model directory if it doesn't exist
-MODEL_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'model')
-os.makedirs(MODEL_DIR, exist_ok=True)
+logger = logging.getLogger(__name__)
 
-# Load the YOLO model (using small model for testing if best.pt doesn't exist)
-MODEL_PATH = os.path.join(MODEL_DIR, 'best.pt')
 
-if os.path.exists(MODEL_PATH):
-    print(f"Loading custom YOLO model from {MODEL_PATH}")
-    model = YOLO(MODEL_PATH)
-else:
-    print(f"Warning: Custom model not found at {MODEL_PATH}. Loading yolov8n.pt for testing.")
-    model = YOLO('yolov8n.pt')
+# ============================================================
+# Model loading
+# ============================================================
+
+class ModelNotAvailable(RuntimeError):
+    """Raised when the trained disease model weights cannot be found."""
+
+
+_model = None
+_model_lock = threading.Lock()
+
+
+def get_model():
+    """
+    Load the trained YOLO model once, on first use.
+
+    There is deliberately no fallback to a generic pretrained model: a COCO
+    model would report objects like "person" or "cup" as crop diseases.
+    """
+    global _model
+    if _model is not None:
+        return _model
+
+    with _model_lock:
+        if _model is None:
+            model_path = settings.VERDANT_MODEL_PATH
+            if not model_path.exists():
+                raise ModelNotAvailable(
+                    f"Trained model weights not found at {model_path}. "
+                    "Train one with `python train.py` or download best.pt "
+                    "(see README), or set VERDANT_MODEL_PATH."
+                )
+            # Imported here so the API (and its tests) start without loading torch.
+            from ultralytics import YOLO
+
+            logger.info("Loading YOLO model from %s", model_path)
+            _model = YOLO(str(model_path))
+    return _model
 
 
 # ============================================================
@@ -166,51 +196,82 @@ def postprocess_detections(detections):
     return merged
 
 
+def load_upload_as_image(file_obj):
+    """
+    Validate an uploaded file and return it as an RGB PIL image.
+
+    Returns (image, None) on success or (None, error_message) on failure.
+    The upload is read from memory; nothing is written to disk.
+    """
+    max_bytes = settings.VERDANT_MAX_UPLOAD_BYTES
+    if file_obj.size > max_bytes:
+        return None, f'Image is too large (max {max_bytes // (1024 * 1024)} MB).'
+
+    try:
+        # verify() catches truncated/corrupt files but leaves the image unusable,
+        # so open it a second time for the real decode.
+        with Image.open(file_obj) as probe:
+            fmt = probe.format
+            probe.verify()
+        if fmt not in settings.VERDANT_ALLOWED_IMAGE_FORMATS:
+            return None, 'Unsupported image type. Use JPEG, PNG, WEBP or BMP.'
+
+        file_obj.seek(0)
+        image = Image.open(file_obj)
+        # Apply the EXIF rotation so box coordinates match what the browser shows.
+        image = ImageOps.exif_transpose(image).convert('RGB')
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError):
+        return None, 'The uploaded file is not a valid image.'
+
+    return image, None
+
+
+def run_inference(model, image):
+    """Run the model on a PIL image and return raw detections as dicts."""
+    results = model(image, verbose=False)
+
+    detections = []
+    if len(results) > 0:
+        result = results[0]
+        for box in result.boxes:
+            x1, y1, x2, y2 = box.xyxy[0].tolist()
+            detections.append({
+                'x1': x1,
+                'y1': y1,
+                'x2': x2,
+                'y2': y2,
+                'confidence': box.conf[0].item(),
+                'class_name': result.names[int(box.cls[0].item())],
+            })
+    return detections
+
+
 class DetectDiseaseView(APIView):
     parser_classes = (MultiPartParser, FormParser)
 
     def post(self, request, *args, **kwargs):
-        if 'image' not in request.data:
+        file_obj = request.FILES.get('image')
+        if file_obj is None:
             return Response({'error': 'No image provided'}, status=400)
-            
-        file_obj = request.data['image']
-        
-        # Save temporarily
-        file_name = default_storage.save(file_obj.name, file_obj)
-        file_path = default_storage.path(file_name)
-        
+
+        image, error = load_upload_as_image(file_obj)
+        if error:
+            return Response({'error': error}, status=400)
+
         try:
-            # Run inference
-            results = model(file_path)
-            
-            detections = []
-            if len(results) > 0:
-                result = results[0]
-                boxes = result.boxes
-                
-                for box in boxes:
-                    x1, y1, x2, y2 = box.xyxy[0].tolist()
-                    conf = box.conf[0].item()
-                    cls_id = int(box.cls[0].item())
-                    class_name = result.names[cls_id]
-                    
-                    detections.append({
-                        'x1': x1,
-                        'y1': y1,
-                        'x2': x2,
-                        'y2': y2,
-                        'confidence': conf,
-                        'class_name': class_name
-                    })
+            model = get_model()
+        except ModelNotAvailable as exc:
+            logger.error('%s', exc)
+            return Response(
+                {'error': 'The disease detection model is not installed on the server.'},
+                status=503,
+            )
 
-            # Post-process: merge similar classes, filter noise
-            detections = postprocess_detections(detections)
-                    
-            return Response({'detections': detections})
-        except Exception as e:
-            return Response({'error': str(e)}, status=500)
-        finally:
-            # Clean up
-            if os.path.exists(file_path):
-                os.remove(file_path)
+        try:
+            detections = run_inference(model, image)
+        except Exception:
+            logger.exception('Inference failed')
+            return Response({'error': 'Failed to analyse the image.'}, status=500)
 
+        # Post-process: merge similar classes, filter noise
+        return Response({'detections': postprocess_detections(detections)})

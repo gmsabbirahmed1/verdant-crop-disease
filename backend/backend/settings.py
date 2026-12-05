@@ -10,22 +10,41 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+# Configuration comes from environment variables so that no secrets live in
+# the repository. See README.md ("Configuration") for the full list.
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-d1o(2hms^@c%ztr-p6#ijjqvhu$9q-95#b7)f59e)38%jrs6@d'
+def _env_bool(name, default=False):
+    return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _env_list(name, default=''):
+    return [item.strip() for item in os.environ.get(name, default).split(',') if item.strip()]
+
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = _env_bool('DJANGO_DEBUG', False)
 
-ALLOWED_HOSTS = []
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'Set DJANGO_SECRET_KEY, or set DJANGO_DEBUG=1 for local development.'
+        )
+    # Throwaway key for local development only; sessions reset on restart.
+    SECRET_KEY = 'django-insecure-dev-' + get_random_secret_key()
+
+ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 
 
 # Application definition
@@ -44,6 +63,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Serves the static frontend (index.html, app.js, styles.css) at the site root.
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -120,16 +141,55 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# The frontend is served by Django itself, so the page and the API share one
+# origin (no CORS needed) and one deployment.
+FRONTEND_DIR = Path(os.environ.get('VERDANT_FRONTEND_DIR', BASE_DIR.parent / 'frontend'))
+WHITENOISE_ROOT = FRONTEND_DIR if FRONTEND_DIR.is_dir() else None
+WHITENOISE_INDEX_FILE = True
+WHITENOISE_AUTOREFRESH = DEBUG
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+# The app sends no email; print any to the console during development and use
+# Django's default (SMTP) otherwise.
+if DEBUG:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
+
+
+# HTTPS hardening for production (DEBUG off). Set DJANGO_SECURE_SSL_REDIRECT=1
+# when Django itself should redirect HTTP to HTTPS, and DJANGO_HSTS_SECONDS
+# once the site is confirmed to work over HTTPS only.
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_SSL_REDIRECT = _env_bool('DJANGO_SECURE_SSL_REDIRECT', False)
+SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
+
+# CORS
+# In development any origin is allowed, so the frontend also works when
+# index.html is opened straight from disk (Origin: null). In production list
+# the frontend's origin(s) explicitly, e.g. https://verdant.example.com
+CORS_ALLOW_ALL_ORIGINS = DEBUG
+CORS_ALLOWED_ORIGINS = _env_list('CORS_ALLOWED_ORIGINS')
+
+
+# Disease detection
+VERDANT_MODEL_PATH = Path(os.environ.get('VERDANT_MODEL_PATH', BASE_DIR / 'model' / 'best.pt'))
+VERDANT_MAX_UPLOAD_BYTES = int(os.environ.get('VERDANT_MAX_UPLOAD_MB', '10')) * 1024 * 1024
+VERDANT_ALLOWED_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP', 'BMP'}
+
+# Keep uploads up to the size limit in memory instead of a temp file.
+FILE_UPLOAD_MAX_MEMORY_SIZE = VERDANT_MAX_UPLOAD_BYTES
+
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'root': {'handlers': ['console'], 'level': os.environ.get('DJANGO_LOG_LEVEL', 'INFO')},
 }
-
-# CORS Configuration
-CORS_ALLOW_ALL_ORIGINS = True
-
