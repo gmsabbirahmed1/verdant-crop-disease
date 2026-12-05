@@ -38,21 +38,20 @@ The backend is built with Django 6.1 and requires **Python 3.12 or newer**.
 
 3. **Install dependencies:**
    ```bash
-   pip install -r requirements.txt
+   pip install -r requirements.txt          # to run the app (onnxruntime, no torch)
+   pip install -r requirements-train.txt    # only if you will train or export the model
    ```
-   For GPU training/inference, first install the CUDA build of PyTorch from
-   [pytorch.org](https://pytorch.org/get-started/locally/), then run the command above.
+   For GPU training, first install the CUDA build of PyTorch from
+   [pytorch.org](https://pytorch.org/get-started/locally/), then install `requirements-train.txt`.
 
-4. **Get the trained model weights (`backend/model/best.pt`):**
-   The weights are not stored in git (`*.pt` is ignored because the file is large). Either
-   download `best.pt` from the project's GitHub Releases page into `backend/model/`, or train it yourself:
+4. **The trained model is included:** `backend/model/best.onnx` (YOLO11m fine-tuned on
+   PlantDoc; mAP50 0.61 on the held-out test split). To retrain and re-export it:
    ```bash
-   python train.py                 # uses ../archive/data.yaml, picks GPU if available
-   python train.py --help          # epochs, device, base model, batch size, ...
+   python train.py --base-model yolo11m.pt --epochs 150 --cos-lr   # writes model/best.pt
+   python export_onnx.py                                          # writes model/best.onnx
    ```
-   Training copies the best weights to `backend/model/best.pt` automatically.
-   Without this file the API answers `503` with "model is not installed"; it never
-   falls back to a generic model, which would report everyday objects as diseases.
+   The server uses `best.onnx` when present, otherwise `best.pt`. Without either, the API
+   answers `503` ("model is not installed"); it never falls back to a generic model.
 
 5. **Run the Django development server** with debug mode on:
    ```bash
@@ -77,7 +76,8 @@ All settings come from environment variables; nothing secret is stored in the re
 | `CORS_ALLOWED_ORIGINS` | none | Comma-separated frontend origins allowed in production, e.g. `https://verdant.example.com`. |
 | `DJANGO_SECURE_SSL_REDIRECT` | `0` | `1` to have Django redirect HTTP to HTTPS. |
 | `DJANGO_HSTS_SECONDS` | `0` | HSTS max-age, once the site is served only over HTTPS. |
-| `VERDANT_MODEL_PATH` | `backend/model/best.pt` | Location of the trained weights. |
+| `VERDANT_MODEL_PATH` | `backend/model/best.onnx` | Trained model: `.onnx` (onnxruntime) or `.pt` (needs `requirements-train.txt`). |
+| `VERDANT_ONNX_THREADS` | all cores | CPU threads for ONNX inference. |
 | `VERDANT_MAX_UPLOAD_MB` | `10` | Largest accepted image. JPEG, PNG, WEBP and BMP are accepted. |
 
 ### Running the tests
@@ -119,33 +119,26 @@ The frontend is completely static and doesn't require any Node.js setup!
 - Squash 🎃
 - Tomato 🍅
 
-## Free deployment (Hugging Face Spaces)
+## Free deployment (Render)
 
-The repository includes a `Dockerfile` that runs the API and the frontend together on
-port 7860, which suits a free CPU Space (2 vCPU, 16 GB RAM). A free Space sleeps when
-unused and takes a little longer to answer the first request after waking.
+The app deploys as a single free web service on [Render](https://render.com): Django serves
+the page and the API, and the ONNX model runs with onnxruntime in about 200 MB of memory.
+The repository's `render.yaml` describes the whole service.
 
-1. Train the model, or put `best.pt` in `backend/model/`.
-2. Build the Space folder (it includes the model and leaves out the dataset):
-   ```bash
-   python deploy/build_space.py
-   ```
-3. Create a free account at [huggingface.co](https://huggingface.co), then create a new
-   Space with **SDK: Docker** (template: Blank).
-4. Optional: in the Space's **Settings → Variables and secrets**, add a secret
-   `DJANGO_SECRET_KEY`. Without one, a random key is generated at each start, which is
-   fine for this app because it keeps no sessions or user data.
-5. Log in and upload. Paste your access token at the login prompt; it needs **write** access:
-   ```bash
-   pip install -U huggingface_hub
-   hf auth login
-   hf upload <your-username>/<space-name> dist/hf-space . --repo-type=space
-   ```
-6. The Space builds the image (about 5–10 minutes), then runs at
-   `https://<your-username>-<space-name>.hf.space`.
+1. Sign in to Render with GitHub and allow it to access this repository.
+2. In the Render dashboard choose **New → Blueprint**, select this repository, and click **Apply**.
+   Render reads `render.yaml`, generates `DJANGO_SECRET_KEY`, installs `backend/requirements.txt`,
+   and starts the app.
+3. After the first build (a few minutes) the app is live at
+   `https://verdant-crop-disease.onrender.com`, or a similar name if that one is taken.
+   Every push to `main` redeploys automatically.
 
-The same image runs on any Docker host. Set `PORT` if the host expects a port other than 7860,
-and add the host name to `DJANGO_ALLOWED_HOSTS`.
+On the free plan the service sleeps after about 15 minutes without visitors; the next visit
+wakes it in about a minute. With the free plan's small CPU share, each image takes a few
+seconds to analyse.
+
+The `Dockerfile` runs the same setup on any container host (set `DJANGO_ALLOWED_HOSTS` and
+`DJANGO_SECRET_KEY`).
 
 ## Dataset
 

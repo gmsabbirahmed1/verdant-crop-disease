@@ -1,16 +1,11 @@
-# Direct dependencies only; pip resolves the rest.
+# Runtime dependencies for the web app (what the server needs to run).
+# Inference uses the ONNX model with onnxruntime, so no torch is needed here.
 # Django 6.1 requires Python 3.12 or newer.
 Django==6.1
 djangorestframework==3.18.0
 django-cors-headers==4.9.0
 pillow==12.2.0
-
-# Inference / training. torch and torchvision must come from the same release
-# (torch 2.13 <-> torchvision 0.28). For a CUDA build, install torch first
-# from https://pytorch.org/get-started/locally/ and then run this file.
-ultralytics==8.4.116
-torch==2.13.0
-torchvision==0.28.0
-
-# Serves the static frontend from Django (single URL for page + API).
 whitenoise==6.12.0
+numpy==2.5.5
+onnxruntime==1.32.0
+gunicorn>=23 ; sys_platform != "win32"

@@ -1,0 +1,22 @@
+# Render Blueprint: one free web service running the Django API + frontend.
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: verdant-crop-disease
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    # One worker holds one copy of the model (~190 MB). Inference is serialised
+    # in the app, so the second thread only keeps the page/assets responsive.
+    startCommand: cd backend && gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: .onrender.com
+      - key: VERDANT_ONNX_THREADS
+        value: "1"

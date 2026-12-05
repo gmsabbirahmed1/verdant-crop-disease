@@ -1,8 +1,10 @@
 .git
 archive/
+dist/
 **/venv/
 **/__pycache__/
 **/*.pyc
+**/*.pt
 backend/runs/
 backend/db.sqlite3
 backend/datasets/

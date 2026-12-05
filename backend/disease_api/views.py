@@ -20,11 +20,15 @@ class ModelNotAvailable(RuntimeError):
 
 _model = None
 _model_lock = threading.Lock()
+# One inference at a time: keeps peak memory low on small hosts, and the CPU
+# is the bottleneck anyway, so running images in parallel would not be faster.
+_inference_lock = threading.Lock()
 
 
 def get_model():
     """
-    Load the trained YOLO model once, on first use.
+    Load the trained detector once, on first use: an ONNX model (light, used in
+    deployment) or a PyTorch .pt model (needs ultralytics/torch), by extension.
 
     There is deliberately no fallback to a generic pretrained model: a COCO
     model would report objects like "person" or "cup" as crop diseases.
@@ -42,11 +46,10 @@ def get_model():
                     "Train one with `python train.py` or download best.pt "
                     "(see README), or set VERDANT_MODEL_PATH."
                 )
-            # Imported here so the API (and its tests) start without loading torch.
-            from ultralytics import YOLO
+            from .detector import load_detector
 
-            logger.info("Loading YOLO model from %s", model_path)
-            _model = YOLO(str(model_path))
+            logger.info("Loading model from %s", model_path)
+            _model = load_detector(model_path)
     return _model
 
 
@@ -226,26 +229,6 @@ def load_upload_as_image(file_obj):
     return image, None
 
 
-def run_inference(model, image):
-    """Run the model on a PIL image and return raw detections as dicts."""
-    results = model(image, verbose=False)
-
-    detections = []
-    if len(results) > 0:
-        result = results[0]
-        for box in result.boxes:
-            x1, y1, x2, y2 = box.xyxy[0].tolist()
-            detections.append({
-                'x1': x1,
-                'y1': y1,
-                'x2': x2,
-                'y2': y2,
-                'confidence': box.conf[0].item(),
-                'class_name': result.names[int(box.cls[0].item())],
-            })
-    return detections
-
-
 class DetectDiseaseView(APIView):
     parser_classes = (MultiPartParser, FormParser)
 
@@ -268,7 +251,8 @@ class DetectDiseaseView(APIView):
             )
 
         try:
-            detections = run_inference(model, image)
+            with _inference_lock:
+                detections = model.predict(image)
         except Exception:
             logger.exception('Inference failed')
             return Response({'error': 'Failed to analyse the image.'}, status=500)

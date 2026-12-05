@@ -1,0 +1,11 @@
+# Training and ONNX export (python train.py, python export_onnx.py).
+# Also lets the server load a PyTorch .pt model directly.
+# torch and torchvision must come from the same release (torch 2.13 <-> torchvision 0.28).
+# For an NVIDIA GPU, install the CUDA build of torch first, e.g.
+#   pip install torch==2.13.0 torchvision==0.28.0 --index-url https://download.pytorch.org/whl/cu130
+-r requirements.txt
+ultralytics==8.4.116
+torch==2.13.0
+torchvision==0.28.0
+onnx==1.23.2
+onnxslim

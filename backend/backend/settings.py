@@ -179,7 +179,11 @@ CORS_ALLOWED_ORIGINS = _env_list('CORS_ALLOWED_ORIGINS')
 
 
 # Disease detection
-VERDANT_MODEL_PATH = Path(os.environ.get('VERDANT_MODEL_PATH', BASE_DIR / 'model' / 'best.pt'))
+# Prefer the ONNX export (no torch needed); fall back to the PyTorch weights.
+_default_model = BASE_DIR / 'model' / 'best.onnx'
+if not _default_model.exists() and (BASE_DIR / 'model' / 'best.pt').exists():
+    _default_model = BASE_DIR / 'model' / 'best.pt'
+VERDANT_MODEL_PATH = Path(os.environ.get('VERDANT_MODEL_PATH', _default_model))
 VERDANT_MAX_UPLOAD_BYTES = int(os.environ.get('VERDANT_MAX_UPLOAD_MB', '10')) * 1024 * 1024
 VERDANT_ALLOWED_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP', 'BMP'}
 
