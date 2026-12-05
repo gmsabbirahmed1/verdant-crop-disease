@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verdant — AI Crop Disease Detection</title>
-    <meta name="description" content="Upload a leaf image to instantly detect crop diseases using AI. Supports Apple, Corn, Grape, Potato, Tomato, and more.">
+    <meta name="description" content="Upload a photo of a leaf to detect crop diseases with AI, and get symptoms, treatment and prevention advice. Supports 13 plants including apple, corn, grape, potato and tomato.">
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
 </head>
@@ -12,17 +12,24 @@
 
     <!-- ===== Navbar ===== -->
     <nav class="navbar" id="navbar">
-        <a class="navbar-brand" href="#">
+        <a class="navbar-brand" href="#top">
             <div class="navbar-logo">V</div>
             <div>
                 <div class="navbar-title">Verdant<span>.</span></div>
                 <div class="navbar-subtitle">AI Disease Detection</div>
             </div>
         </a>
+        <div class="navbar-links">
+            <a href="#how">How it works</a>
+            <a href="#library">Diseases</a>
+            <a href="#accuracy">Accuracy</a>
+            <a href="#faq">FAQ</a>
+            <a class="navbar-github" href="https://github.com/gmsabbirahmed1/verdant-crop-disease" target="_blank" rel="noopener">GitHub</a>
+        </div>
     </nav>
 
     <!-- ===== Main Content ===== -->
-    <main class="main-content">
+    <main class="main-content" id="top">
         <div class="container">
 
             <!-- Hero Section -->
@@ -31,22 +38,17 @@
                     Diagnose Plant Diseases <span class="leaf-icon">🍃</span>
                 </h1>
                 <p class="hero-subtitle">
-                    Upload an image of a <strong>single leaf</strong> from a supported plant to automatically detect and identify diseases with AI.
+                    Upload a photo of a <strong>single leaf</strong> from a supported plant. Verdant finds
+                    the leaf, identifies the disease, and explains its symptoms, treatment and prevention.
                 </p>
-                <div class="supported-plants">
-                    <span class="plant-tag">🍎 Apple</span>
-                    <span class="plant-tag">🫑 Bell Pepper</span>
-                    <span class="plant-tag">🫐 Blueberry</span>
-                    <span class="plant-tag">🍒 Cherry</span>
-                    <span class="plant-tag">🌽 Corn</span>
-                    <span class="plant-tag">🍇 Grape</span>
-                    <span class="plant-tag">🍑 Peach</span>
-                    <span class="plant-tag">🥔 Potato</span>
-                    <span class="plant-tag">🫐 Raspberry</span>
-                    <span class="plant-tag">🫘 Soybean</span>
-                    <span class="plant-tag">🍓 Strawberry</span>
-                    <span class="plant-tag">🎃 Squash</span>
-                    <span class="plant-tag">🍅 Tomato</span>
+                <div class="hero-stats">
+                    <div class="stat"><span class="stat-value">13</span><span class="stat-label">plants</span></div>
+                    <div class="stat"><span class="stat-value">16</span><span class="stat-label">diseases &amp; pests</span></div>
+                    <div class="stat"><span class="stat-value">61%</span><span class="stat-label">test mAP50</span></div>
+                    <div class="stat"><span class="stat-value">~6&nbsp;s</span><span class="stat-label">per photo</span></div>
+                </div>
+                <div class="supported-plants" id="plantTags">
+                    <!-- Filled from diseases.js -->
                 </div>
             </section>
 
@@ -57,7 +59,7 @@
                     <!-- STATE: Upload -->
                     <div id="stateUpload">
                         <div class="upload-zone" id="uploadZone">
-                            <input type="file" id="imageInput" accept="image/*">
+                            <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/bmp" aria-label="Choose a leaf photo">
                             <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                             </svg>
@@ -67,7 +69,19 @@
                                 <span class="format-badge">JPG</span>
                                 <span class="format-badge">PNG</span>
                                 <span class="format-badge">WEBP</span>
+                                <span class="format-badge">BMP</span>
+                                <span class="format-badge">Max 10 MB</span>
                             </div>
+                        </div>
+
+                        <div class="photo-tips">
+                            <p class="photo-tips-title">📸 For the best results</p>
+                            <ul>
+                                <li><strong>One leaf</strong> filling most of the photo</li>
+                                <li><strong>In focus</strong>, in natural daylight, without harsh shadows</li>
+                                <li>Show the <strong>spots or damage</strong> clearly; photograph the underside too if that is where it is</li>
+                                <li>Use a <strong>plain background</strong> if you can</li>
+                            </ul>
                         </div>
                     </div>
 
@@ -79,8 +93,9 @@
                                 <div class="spinner-ring"></div>
                                 <div class="spinner-ring"></div>
                             </div>
-                            <p class="loading-text">Analyzing your leaf...</p>
-                            <p class="loading-subtext">Running YOLO AI inference on the uploaded image</p>
+                            <p class="loading-text" id="loadingText">Analyzing your leaf...</p>
+                            <p class="loading-subtext" id="loadingSubtext">Uploading the image</p>
+                            <p class="loading-timer" id="loadingTimer">0 s</p>
                         </div>
                     </div>
 
@@ -97,28 +112,158 @@
                             </button>
                         </div>
 
+                        <!-- Summary of this analysis -->
+                        <div class="result-summary" id="resultSummary"></div>
+
                         <!-- Image + Canvas Viewport -->
                         <div class="image-viewport" id="imageViewport">
-                            <img id="sourceImage" alt="Uploaded leaf image">
-                            <canvas id="detectionCanvas"></canvas>
+                            <div class="image-stage">
+                                <img id="sourceImage" alt="Uploaded leaf image">
+                                <canvas id="detectionCanvas"></canvas>
+                            </div>
                         </div>
 
                         <!-- Detection Cards -->
                         <div class="detections-grid" id="detectionsGrid">
                             <!-- Dynamically injected -->
                         </div>
+
+                        <p class="result-disclaimer">
+                            Verdant is a learning project, not a substitute for an expert. Confirm a diagnosis with a
+                            local agricultural extension service before treating plants, and always follow product labels.
+                        </p>
                     </div>
 
                 </div>
             </div>
+
+            <!-- ===== How it works ===== -->
+            <section class="info-section" id="how">
+                <h2 class="section-title">How it works</h2>
+                <p class="section-intro">From photo to diagnosis in four steps.</p>
+                <div class="steps-grid">
+                    <div class="step-card">
+                        <div class="step-number">1</div>
+                        <h3>Upload</h3>
+                        <p>Your photo is checked (type and size) and sent to the server. It is analysed in memory and never stored.</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-number">2</div>
+                        <h3>Detect</h3>
+                        <p>A YOLO11 neural network, trained on about 2,000 real field photos, finds each leaf and scores 30 leaf classes.</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-number">3</div>
+                        <h3>Clean up</h3>
+                        <p>Weak and duplicate detections are removed, and the same disease on different crops (e.g. late blight) is merged.</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-number">4</div>
+                        <h3>Explain</h3>
+                        <p>You get the most likely diagnosis with its cause, symptoms to confirm, treatment, prevention and urgency.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Disease library ===== -->
+            <section class="info-section" id="library">
+                <h2 class="section-title">What Verdant can detect</h2>
+                <p class="section-intro">
+                    13 plants, 16 diseases and pests, plus healthy leaves. Click a disease to read about it.
+                </p>
+                <div class="library-grid" id="libraryGrid">
+                    <!-- Filled from diseases.js -->
+                </div>
+                <div class="disease-detail state-hidden" id="libraryDetail"></div>
+            </section>
+
+            <!-- ===== Accuracy ===== -->
+            <section class="info-section" id="accuracy">
+                <h2 class="section-title">How accurate is it?</h2>
+                <p class="section-intro">
+                    Measured on 239 test photos that the model never saw during training.
+                </p>
+                <div class="metrics-grid">
+                    <div class="metric-card"><span class="metric-value">61%</span><span class="metric-label">Precision</span><span class="metric-help">of the leaves it labels, how many are labelled correctly</span></div>
+                    <div class="metric-card"><span class="metric-value">56%</span><span class="metric-label">Recall</span><span class="metric-help">of all leaves in the photos, how many it finds and labels correctly</span></div>
+                    <div class="metric-card"><span class="metric-value">0.61</span><span class="metric-label">mAP50</span><span class="metric-help">the standard overall score for object detectors (0 to 1)</span></div>
+                </div>
+                <div class="accuracy-notes">
+                    <div class="accuracy-note good">
+                        <h3>✅ Most reliable</h3>
+                        <p>Corn rust and leaf blight, grape (black rot and healthy), strawberry, peach, raspberry and apple rust.</p>
+                    </div>
+                    <div class="accuracy-note weak">
+                        <h3>⚠️ Least reliable</h3>
+                        <p>Telling tomato diseases apart (early and late blight, leaf mold, Septoria), bell pepper leaf spot and corn gray leaf spot.</p>
+                    </div>
+                </div>
+                <p class="section-footnote">
+                    The test photos come from the PlantDoc dataset: real field photos with cluttered backgrounds,
+                    several leaves and varied light. That is much harder than lab photos of single leaves on plain
+                    backgrounds, so lab-dataset accuracies of 95%+ are not comparable. Each diagnosis card shows
+                    how reliable the model is for that specific disease.
+                </p>
+            </section>
+
+            <!-- ===== FAQ ===== -->
+            <section class="info-section" id="faq">
+                <h2 class="section-title">Frequently asked questions</h2>
+                <div class="faq-list">
+                    <details class="faq-item">
+                        <summary>Why does the first analysis take so long?</summary>
+                        <p>The demo runs on a free server that sleeps after 15 minutes without visitors. Waking it and
+                        loading the AI model can take up to a minute. After that, each photo takes about 6 seconds.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>What does the confidence percentage mean?</summary>
+                        <p>It is how sure the model is about its label, not how severe the disease is. A leaf with a
+                        mild infection can be identified with 95% confidence. Results below about 45% confidence
+                        should be treated as a guess.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>It says "nothing recognised". What should I do?</summary>
+                        <p>The model did not find a leaf it knows. Make sure the plant is one of the 13 supported
+                        plants, then retake the photo closer, in focus and in good light, with one leaf filling most of the frame.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Can I trust the result?</summary>
+                        <p>Use it as a first opinion. It is right most of the time for well-photographed leaves of the
+                        most reliable classes, but it can confuse diseases that look alike. Before spraying anything,
+                        confirm the diagnosis with a local agricultural extension service or plant clinic.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Do you keep my photos?</summary>
+                        <p>No. Photos are analysed in memory and discarded right away. Nothing is saved on the server.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Why are late blight and early blight not marked as potato or tomato?</summary>
+                        <p>The same pathogen causes the disease on both crops, and the treatment is the same, so
+                        Verdant reports them as one disease.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>What data and model are used?</summary>
+                        <p>An Ultralytics YOLO11m model fine-tuned on the PlantDoc dataset (Singh et al., 2020,
+                        CC BY 4.0), served with ONNX Runtime. The code is on
+                        <a href="https://github.com/gmsabbirahmed1/verdant-crop-disease" target="_blank" rel="noopener">GitHub</a>.</p>
+                    </details>
+                </div>
+            </section>
+
         </div>
     </main>
 
     <!-- ===== Footer ===== -->
     <footer class="footer">
         <p>&copy; 2026 Team Verdant &middot; Artificial Intelligence Lab &middot; Crop Disease Detection System</p>
+        <p class="footer-sub">
+            Trained on the <a href="https://universe.roboflow.com/joseph-nelson/plantdoc/dataset/1" target="_blank" rel="noopener">PlantDoc dataset</a> (CC BY 4.0)
+            &middot; <a href="https://github.com/gmsabbirahmed1/verdant-crop-disease" target="_blank" rel="noopener">Source code</a>
+            &middot; For guidance only; confirm diagnoses with an expert.
+        </p>
     </footer>
 
+    <script src="diseases.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
