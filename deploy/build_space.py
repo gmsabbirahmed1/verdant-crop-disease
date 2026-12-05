@@ -16,10 +16,19 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'dist' / 'hf-space'
 MODEL = ROOT / 'backend' / 'model' / 'best.pt'
 
-IGNORE = shutil.ignore_patterns(
+_IGNORE_NAMES = shutil.ignore_patterns(
     'venv', '.venv', '__pycache__', '*.pyc', 'runs', 'db.sqlite3',
     'datasets', 'synthetic_dataset', '*.zip',
 )
+
+
+def IGNORE(directory, names):
+    """Skip dev artifacts, and every .pt file except the trained model."""
+    ignored = set(_IGNORE_NAMES(directory, names))
+    keep = MODEL.parent
+    if Path(directory).resolve() != keep.resolve():
+        ignored.update(n for n in names if n.endswith('.pt'))
+    return ignored
 
 SPACE_README = """---
 title: Verdant Crop Disease Detection
