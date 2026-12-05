@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Ignore very weak detections (the API already drops anything below 15%).
     const CONFIDENCE_THRESHOLD = 0.20;
     const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-    const BOX_COLORS = ['#ef4444', '#f97316', '#eab308', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6'];
+    const BOX_COLORS = ['#ef4444', '#f97316', '#eab308', '#3b82f6', '#ec4899', '#14b8a6'];
     const HEALTHY_COLOR = '#10b981';
 
     // ============================================================
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function plantLabel(plantKey) {
         const plant = PLANTS[plantKey];
-        return plant ? `${plant.emoji} ${plant.name}` : '';
+        return plant ? plant.name : '';
     }
 
     function confidenceLevel(confidence) {
@@ -80,15 +80,15 @@ document.addEventListener('DOMContentLoaded', () => {
             <p class="info-summary">${escapeHtml(info.summary)}</p>
             <div class="info-columns">
                 <div class="info-block">
-                    <h4>🔍 Symptoms to check</h4>
+                    <h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-scan"/></svg> Symptoms to check</h4>
                     ${listHtml(info.symptoms)}
                 </div>
                 <div class="info-block">
-                    <h4>💊 Treatment</h4>
+                    <h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-leaf"/></svg> Treatment</h4>
                     ${listHtml(info.treatment)}
                 </div>
                 <div class="info-block">
-                    <h4>🛡️ Prevention</h4>
+                    <h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"/></svg> Prevention</h4>
                     ${listHtml(info.prevention)}
                 </div>
             </div>`;
@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function buildPlantTags() {
         document.getElementById('plantTags').innerHTML = Object.values(PLANTS)
-            .map(p => `<span class="plant-tag">${p.emoji} ${escapeHtml(p.name)}</span>`).join('');
+            .map(p => `<span class="plant-tag">${escapeHtml(p.name)}</span>`).join('');
     }
 
     function buildLibrary() {
@@ -134,10 +134,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 </button>`).join('');
             return `
                 <div class="library-card">
-                    <h3>${plant.emoji} ${escapeHtml(plant.name)}</h3>
+                    <h3>${escapeHtml(plant.name)}</h3>
                     <div class="chip-row">
                         ${chips}
-                        ${entry.healthy ? '<span class="healthy-chip">✓ Healthy leaf</span>' : ''}
+                        ${entry.healthy ? '<span class="healthy-chip">Healthy leaf</span>' : ''}
                     </div>
                 </div>`;
         }).join('');
@@ -152,7 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
             detail.innerHTML = `
                 <div class="detail-header">
                     <h3>${escapeHtml(titleCase(key))}</h3>
-                    <button type="button" class="detail-close" aria-label="Close">✕</button>
+                    <button type="button" class="detail-close" aria-label="Close">&times;</button>
                 </div>
                 ${factsHtml(info)}
                 <p class="reliability-line reliability-${rel.cls}">Model reliability: <strong>${rel.label}</strong> · ${escapeHtml(rel.text)}</p>
@@ -170,8 +170,44 @@ document.addEventListener('DOMContentLoaded', () => {
         return text.replace(/\b\w/g, c => c.toUpperCase());
     }
 
+    function buildScoreList() {
+        const list = document.getElementById('scoreList');
+        const rows = Object.entries(DISEASES)
+            .filter(([, info]) => typeof info.modelScore === 'number')
+            .sort((a, b) => b[1].modelScore - a[1].modelScore);
+        list.innerHTML = rows.map(([key, info]) => {
+            const rel = reliability(info.modelScore);
+            const pct = Math.round(info.modelScore * 100);
+            return `
+                <li class="score-row ${rel.cls}">
+                    <span class="score-name" title="${escapeHtml(titleCase(key))}">${escapeHtml(titleCase(key))}</span>
+                    <span class="score-track" aria-hidden="true"><span class="score-fill" style="width:${pct}%"></span></span>
+                    <span class="score-value">${pct}%</span>
+                </li>`;
+        }).join('');
+    }
+
+    /** Mark the nav link of the section on screen. */
+    function trackCurrentSection() {
+        const links = [...document.querySelectorAll('.navbar-links a[href^="#"]')];
+        const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+        if (!('IntersectionObserver' in window) || sections.length === 0) return;
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                links.forEach(a => {
+                    if (a.getAttribute('href') === `#${entry.target.id}`) a.setAttribute('aria-current', 'true');
+                    else a.removeAttribute('aria-current');
+                });
+            });
+        }, { rootMargin: '-45% 0px -50% 0px' });
+        sections.forEach(s => io.observe(s));
+    }
+
     buildPlantTags();
     buildLibrary();
+    buildScoreList();
+    trackCurrentSection();
 
     // ============================================================
     // Upload flow
@@ -182,6 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
         stateLoading.classList.toggle('state-hidden', state !== 'loading');
         stateResults.classList.toggle('state-hidden', state !== 'results');
         heroSection.style.display = state === 'upload' ? '' : 'none';
+        document.body.classList.toggle('has-results', state !== 'upload');
     }
 
     uploadZone.addEventListener('dragenter', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
@@ -192,6 +229,14 @@ document.addEventListener('DOMContentLoaded', () => {
         uploadZone.classList.remove('drag-over');
         if (e.dataTransfer.files && e.dataTransfer.files[0]) processImage(e.dataTransfer.files[0]);
     });
+
+    // Every "Check a leaf" button opens the file picker from the tool card.
+    document.querySelectorAll('[data-pick]').forEach(btn => btn.addEventListener('click', () => {
+        if (!stateLoading.classList.contains('state-hidden')) return;
+        if (!stateResults.classList.contains('state-hidden')) resetBtn.click();
+        imageInput.click();
+        uploadZone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
 
     imageInput.addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) processImage(e.target.files[0]);
@@ -299,13 +344,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const healthy = filtered.filter(d => isHealthy(d.class_name)).sort((a, b) => b.confidence - a.confidence);
 
         let status;
-        if (filtered.length === 0) status = { cls: 'none', icon: '❔', text: 'Nothing recognised' };
-        else if (diseases.length === 0) status = { cls: 'healthy', icon: '✅', text: 'Healthy leaf' };
-        else status = { cls: 'disease', icon: '⚠️', text: 'Disease detected' };
+        if (filtered.length === 0) status = { cls: 'none', icon: 'help', text: 'Nothing recognised' };
+        else if (diseases.length === 0) status = { cls: 'healthy', icon: 'check', text: 'Healthy leaf' };
+        else status = { cls: 'disease', icon: 'alert', text: 'Disease detected' };
 
         const leafCount = filtered.length;
         resultSummary.innerHTML = `
-            <span class="summary-status summary-${status.cls}">${status.icon} ${status.text}</span>
+            <span class="summary-status summary-${status.cls}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-${status.icon}"/></svg> ${status.text}</span>
             <span class="summary-item"><strong>${leafCount}</strong> ${leafCount === 1 ? 'leaf' : 'leaves'} found</span>
             <span class="summary-item">Analysed in <strong>${elapsed.toFixed(1)} s</strong></span>
             <span class="summary-item">${sourceImage.naturalWidth} × ${sourceImage.naturalHeight} px</span>`;
@@ -401,22 +446,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!info) {
             card.innerHTML = `
-                <div class="primary-badge">🔬 Primary Diagnosis</div>
+                <div class="primary-badge"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-scan"/></svg> Primary diagnosis</div>
                 <h3 class="primary-disease-name">${escapeHtml(det.class_name)}</h3>
                 ${confidenceHtml(det, true)}
-                <div class="detection-tip"><strong>💡 Recommended action:</strong> Monitor the plant closely and consult a local agricultural extension service.</div>`;
+                <div class="detection-tip"><strong>Recommended action:</strong> Monitor the plant closely and consult a local agricultural extension service.</div>`;
             return card;
         }
 
         const rel = reliability(info.modelScore);
         const lowConfidence = det.confidence < 0.45;
         card.innerHTML = `
-            <div class="primary-badge">🔬 Primary Diagnosis</div>
+            <div class="primary-badge"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-scan"/></svg> Primary diagnosis</div>
             <h3 class="primary-disease-name">${escapeHtml(det.class_name)}</h3>
             ${confidenceHtml(det, true)}
             ${factsHtml(info)}
             <p class="reliability-line reliability-${rel.cls}">Model reliability for this disease: <strong>${rel.label}</strong> · ${escapeHtml(rel.text)}</p>
-            ${lowConfidence ? '<p class="caution-line">⚠ The model is not very sure about this result. Compare the symptoms below with your plant, or try a clearer photo.</p>' : ''}
+            ${lowConfidence ? '<p class="caution-line"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"/></svg> The model is not very sure about this result. Compare the symptoms below with your plant, or try a clearer photo.</p>' : ''}
             ${diseaseInfoHtml(info)}`;
         return card;
     }
@@ -436,7 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             </div>
             ${confidenceHtml(det, false)}
-            ${healthy ? '<div class="severity-row"><span class="severity-badge low">✓ Healthy</span></div>' : ''}
+            ${healthy ? '<div class="severity-row"><span class="severity-badge low"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg> Healthy</span></div>' : ''}
             ${info ? `
                 <details class="card-details">
                     <summary>About this disease</summary>
@@ -459,8 +504,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                 </svg>
             </div>
-            <h3 class="healthy-title">${plant ? `${plant.emoji} Healthy ${escapeHtml(plant.name)} Leaf` : 'Healthy Leaf'}</h3>
-            <p class="healthy-subtitle">No disease found, with ${(det.confidence * 100).toFixed(1)}% confidence. Keep up the good care! 🌱</p>
+            <h3 class="healthy-title">${plant ? `Healthy ${escapeHtml(plant.name.toLowerCase())} leaf` : 'Healthy leaf'}</h3>
+            <p class="healthy-subtitle">No disease found, with ${(det.confidence * 100).toFixed(1)}% confidence. Keep up the good care.</p>
             <p class="healthy-note">Model reliability for this class: <strong>${rel.label}</strong>. Keep checking leaves regularly,
             especially the undersides and older lower leaves, where many diseases start.</p>`;
         detectionsGrid.appendChild(block);
@@ -469,7 +514,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderNothingFound() {
         detectionsGrid.innerHTML = `
             <div class="nothing-result" style="grid-column: 1 / -1;">
-                <div class="nothing-icon">❔</div>
+                <div class="nothing-icon"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></div>
                 <h3 class="nothing-title">No known leaf recognised</h3>
                 <p class="nothing-subtitle">The model could not find a leaf from one of the 13 supported plants in this photo.
                 This does <strong>not</strong> mean the plant is healthy.</p>

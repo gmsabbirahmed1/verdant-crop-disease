@@ -2,265 +2,304 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verdant — AI Crop Disease Detection</title>
-    <meta name="description" content="Upload a photo of a leaf to detect crop diseases with AI, and get symptoms, treatment and prevention advice. Supports 13 plants including apple, corn, grape, potato and tomato.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Verdant: leaf disease checks for growers and gardeners</title>
+    <meta name="description" content="Upload a photo of one leaf and Verdant names the disease, the symptoms to confirm, and how to treat and prevent it. 13 crops, 16 diseases and pests.">
+    <meta name="page-type" content="software">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Verdant: leaf disease checks for growers and gardeners">
+    <meta property="og:description" content="Photograph one leaf. Verdant names the disease and tells you how to treat it.">
+    <meta property="og:url" content="https://verdant-crop-disease.onrender.com/">
+    <meta name="twitter:card" content="summary">
+    <meta name="theme-color" content="#060d09">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23059669'/%3E%3Cpath d='M10 23c0-7 5-12 13-13-1 8-6 13-13 13zm0 0 7-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
 </head>
 <body>
 
+    <!-- Icon set (Lucide-style strokes), used with <use href="#i-..."> -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.850-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+        <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="11.5" cy="11.5" r="3.5"/><path d="m16 16-2-2"/></symbol>
+        <symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+        <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    </svg>
+
     <!-- ===== Navbar ===== -->
-    <nav class="navbar" id="navbar">
-        <a class="navbar-brand" href="#top">
-            <div class="navbar-logo">V</div>
-            <div>
-                <div class="navbar-title">Verdant<span>.</span></div>
-                <div class="navbar-subtitle">AI Disease Detection</div>
+    <header class="nav navbar" id="navbar">
+        <div class="wrap navbar-inner">
+            <a class="skip-link" href="#top">Skip to content</a>
+            <a class="navbar-brand" href="#top" aria-label="Verdant, back to the top">
+                <span class="navbar-logo"><svg class="icon"><use href="#i-leaf"/></svg></span>
+                <span class="navbar-title">Verdant</span>
+            </a>
+            <nav class="navbar-links" aria-label="Sections">
+                <a href="#how">How it works</a>
+                <a href="#library">Diseases and pests</a>
+                <a href="#accuracy">Accuracy</a>
+                <a href="#faq">Questions</a>
+            </nav>
+            <div class="navbar-actions">
+                <a class="btn btn-ghost navbar-github" href="https://github.com/gmsabbirahmed1/verdant-crop-disease" target="_blank" rel="noopener">
+                    View the code <svg class="icon icon-sm"><use href="#i-arrow"/></svg>
+                </a>
+                <button type="button" class="btn btn-primary" data-pick>Check a leaf</button>
             </div>
-        </a>
-        <div class="navbar-links">
-            <a href="#how">How it works</a>
-            <a href="#library">Diseases</a>
-            <a href="#accuracy">Accuracy</a>
-            <a href="#faq">FAQ</a>
-            <a class="navbar-github" href="https://github.com/gmsabbirahmed1/verdant-crop-disease" target="_blank" rel="noopener">GitHub</a>
         </div>
-    </nav>
+    </header>
 
-    <!-- ===== Main Content ===== -->
-    <main class="main-content" id="top">
-        <div class="container">
+    <main id="top">
 
-            <!-- Hero Section -->
-            <section class="hero-section" id="heroSection">
-                <h1 class="hero-title">
-                    Diagnose Plant Diseases <span class="leaf-icon">🍃</span>
-                </h1>
-                <p class="hero-subtitle">
-                    Upload a photo of a <strong>single leaf</strong> from a supported plant. Verdant finds
-                    the leaf, identifies the disease, and explains its symptoms, treatment and prevention.
-                </p>
-                <div class="hero-stats">
-                    <div class="stat"><span class="stat-value">13</span><span class="stat-label">plants</span></div>
-                    <div class="stat"><span class="stat-value">16</span><span class="stat-label">diseases &amp; pests</span></div>
-                    <div class="stat"><span class="stat-value">61%</span><span class="stat-label">test mAP50</span></div>
-                    <div class="stat"><span class="stat-value">~6&nbsp;s</span><span class="stat-label">per photo</span></div>
+        <!-- ===== Hero + tool ===== -->
+        <section class="hero" aria-labelledby="hero-h" data-enter>
+            <div class="wrap hero-grid">
+
+                <div class="hero-copy hero-text" id="heroSection">
+                    <p class="hero-pill"><svg class="icon icon-sm"><use href="#i-leaf"/></svg> Free leaf check for 13 crops</p>
+                    <h1 class="hero-title" id="hero-h">Photograph a leaf. <span class="muted">Find the disease.</span></h1>
+                    <p class="hero-subtitle">
+                        Verdant finds the leaf in your photo, names the disease or pest, and tells you which
+                        symptoms to confirm and how to treat and prevent it.
+                    </p>
+                    <div class="hero-actions">
+                        <button type="button" class="btn btn-primary btn-lg" data-pick>
+                            <svg class="icon"><use href="#i-upload"/></svg> Check a leaf
+                        </button>
+                        <a class="btn btn-ghost btn-lg" href="#library">See the diseases</a>
+                    </div>
+                    <ul class="hero-facts">
+                        <li><svg class="icon icon-sm"><use href="#i-clock"/></svg> About 6 seconds a photo</li>
+                        <li><svg class="icon icon-sm"><use href="#i-lock"/></svg> Photos are never stored</li>
+                    </ul>
+                    <div class="supported-plants" id="plantTags" aria-label="Supported plants">
+                        <!-- Filled from diseases.js -->
+                    </div>
                 </div>
-                <div class="supported-plants" id="plantTags">
-                    <!-- Filled from diseases.js -->
-                </div>
-            </section>
 
-            <!-- Main Card -->
-            <div class="glass-card">
-                <div class="card-inner">
+                <!-- Tool card -->
+                <div class="glass-card tool-card">
+                    <div class="card-inner">
 
-                    <!-- STATE: Upload -->
-                    <div id="stateUpload">
-                        <div class="upload-zone" id="uploadZone">
-                            <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/bmp" aria-label="Choose a leaf photo">
-                            <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                            </svg>
-                            <p class="upload-title">Drag &amp; drop your leaf image here</p>
-                            <p class="upload-hint">or click anywhere to browse your files</p>
-                            <div class="upload-formats">
-                                <span class="format-badge">JPG</span>
-                                <span class="format-badge">PNG</span>
-                                <span class="format-badge">WEBP</span>
-                                <span class="format-badge">BMP</span>
-                                <span class="format-badge">Max 10 MB</span>
+                        <!-- STATE: Upload -->
+                        <div id="stateUpload">
+                            <div class="upload-zone" id="uploadZone">
+                                <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/bmp">
+                                <span class="upload-icon"><svg class="icon"><use href="#i-upload"/></svg></span>
+                                <label class="upload-title" for="imageInput">Drop a leaf photo here</label>
+                                <p class="upload-hint">or click to choose one from your device</p>
+                                <div class="upload-formats">
+                                    <span class="format-badge">JPG</span>
+                                    <span class="format-badge">PNG</span>
+                                    <span class="format-badge">WEBP</span>
+                                    <span class="format-badge">BMP</span>
+                                    <span class="format-badge">Up to 10 MB</span>
+                                </div>
+                            </div>
+
+                            <div class="photo-tips">
+                                <p class="photo-tips-title"><svg class="icon icon-sm"><use href="#i-camera"/></svg> For the best result</p>
+                                <ul>
+                                    <li><strong>One leaf</strong> filling most of the photo</li>
+                                    <li><strong>In focus</strong>, in daylight, without harsh shadows</li>
+                                    <li>The <strong>spots or damage</strong> clearly visible</li>
+                                    <li>A <strong>plain background</strong> if you can</li>
+                                </ul>
                             </div>
                         </div>
 
-                        <div class="photo-tips">
-                            <p class="photo-tips-title">📸 For the best results</p>
-                            <ul>
-                                <li><strong>One leaf</strong> filling most of the photo</li>
-                                <li><strong>In focus</strong>, in natural daylight, without harsh shadows</li>
-                                <li>Show the <strong>spots or damage</strong> clearly; photograph the underside too if that is where it is</li>
-                                <li>Use a <strong>plain background</strong> if you can</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <!-- STATE: Loading -->
-                    <div id="stateLoading" class="state-hidden">
-                        <div class="loading-container">
-                            <div class="spinner-wrapper">
-                                <div class="spinner-ring"></div>
-                                <div class="spinner-ring"></div>
-                                <div class="spinner-ring"></div>
-                            </div>
-                            <p class="loading-text" id="loadingText">Analyzing your leaf...</p>
-                            <p class="loading-subtext" id="loadingSubtext">Uploading the image</p>
-                            <p class="loading-timer" id="loadingTimer">0 s</p>
-                        </div>
-                    </div>
-
-                    <!-- STATE: Results -->
-                    <div id="stateResults" class="state-hidden">
-                        <div class="results-header">
-                            <h2 class="results-title">
-                                <span class="dot"></span>
-                                Analysis Results
-                            </h2>
-                            <button id="resetBtn" class="btn-reset">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                                Analyze Another
-                            </button>
-                        </div>
-
-                        <!-- Summary of this analysis -->
-                        <div class="result-summary" id="resultSummary"></div>
-
-                        <!-- Image + Canvas Viewport -->
-                        <div class="image-viewport" id="imageViewport">
-                            <div class="image-stage">
-                                <img id="sourceImage" alt="Uploaded leaf image">
-                                <canvas id="detectionCanvas"></canvas>
+                        <!-- STATE: Loading -->
+                        <div id="stateLoading" class="state-hidden">
+                            <div class="loading-container" role="status" aria-live="polite">
+                                <div class="spinner-wrapper" aria-hidden="true">
+                                    <div class="spinner-ring"></div>
+                                    <div class="spinner-ring"></div>
+                                    <div class="spinner-ring"></div>
+                                </div>
+                                <p class="loading-text" id="loadingText">Analyzing your leaf...</p>
+                                <p class="loading-subtext" id="loadingSubtext">Uploading the image</p>
+                                <p class="loading-timer" id="loadingTimer">0 s</p>
                             </div>
                         </div>
 
-                        <!-- Detection Cards -->
-                        <div class="detections-grid" id="detectionsGrid">
-                            <!-- Dynamically injected -->
+                        <!-- STATE: Results -->
+                        <div id="stateResults" class="state-hidden">
+                            <div class="results-header">
+                                <h2 class="results-title">
+                                    <span class="dot"></span>
+                                    Your result
+                                </h2>
+                                <button id="resetBtn" class="btn btn-ghost">
+                                    <svg class="icon icon-sm"><use href="#i-refresh"/></svg>
+                                    Check another leaf
+                                </button>
+                            </div>
+
+                            <div class="result-summary" id="resultSummary"></div>
+
+                            <div class="image-viewport" id="imageViewport">
+                                <div class="image-stage">
+                                    <img id="sourceImage" alt="Your uploaded leaf photo with the detections drawn on it">
+                                    <canvas id="detectionCanvas"></canvas>
+                                </div>
+                            </div>
+
+                            <div class="detections-grid" id="detectionsGrid">
+                                <!-- Dynamically injected -->
+                            </div>
+
+                            <p class="result-disclaimer">
+                                Verdant is a learning project, not a substitute for an expert. Confirm a diagnosis with a
+                                local agricultural extension service before treating plants, and always follow product labels.
+                            </p>
                         </div>
 
-                        <p class="result-disclaimer">
-                            Verdant is a learning project, not a substitute for an expert. Confirm a diagnosis with a
-                            local agricultural extension service before treating plants, and always follow product labels.
-                        </p>
                     </div>
-
                 </div>
             </div>
+        </section>
 
-            <!-- ===== How it works ===== -->
-            <section class="info-section" id="how">
-                <h2 class="section-title">How it works</h2>
-                <p class="section-intro">From photo to diagnosis in four steps.</p>
-                <div class="steps-grid">
-                    <div class="step-card">
-                        <div class="step-number">1</div>
-                        <h3>Upload</h3>
-                        <p>Your photo is checked (type and size) and sent to the server. It is analysed in memory and never stored.</p>
-                    </div>
-                    <div class="step-card">
-                        <div class="step-number">2</div>
-                        <h3>Detect</h3>
-                        <p>A YOLO11 neural network, trained on about 2,000 real field photos, finds each leaf and scores 30 leaf classes.</p>
-                    </div>
-                    <div class="step-card">
-                        <div class="step-number">3</div>
-                        <h3>Clean up</h3>
-                        <p>Weak and duplicate detections are removed, and the same disease on different crops (e.g. late blight) is merged.</p>
-                    </div>
-                    <div class="step-card">
-                        <div class="step-number">4</div>
-                        <h3>Explain</h3>
-                        <p>You get the most likely diagnosis with its cause, symptoms to confirm, treatment, prevention and urgency.</p>
-                    </div>
-                </div>
-            </section>
+        <!-- ===== How it works ===== -->
+        <section class="info-section" id="how" aria-labelledby="how-h">
+            <div class="wrap">
+                <h2 class="section-title" id="how-h">How it works</h2>
+                <p class="section-intro">From photo to diagnosis in four steps, on a model trained on real field photos.</p>
+                <ol class="steps-grid">
+                    <li class="step-card">
+                        <span class="step-icon"><svg class="icon"><use href="#i-upload"/></svg></span>
+                        <h3>Upload the photo</h3>
+                        <p>Your photo is checked and analysed in memory. It is never stored.</p>
+                    </li>
+                    <li class="step-card">
+                        <span class="step-icon"><svg class="icon"><use href="#i-scan"/></svg></span>
+                        <h3>Detect each leaf</h3>
+                        <p>A YOLO11 model trained on about 2,000 field photos scores 30 leaf classes.</p>
+                    </li>
+                    <li class="step-card">
+                        <span class="step-icon"><svg class="icon"><use href="#i-filter"/></svg></span>
+                        <h3>Filter the detections</h3>
+                        <p>Weak and duplicate boxes go, and one disease on two crops counts once.</p>
+                    </li>
+                    <li class="step-card">
+                        <span class="step-icon"><svg class="icon"><use href="#i-book"/></svg></span>
+                        <h3>Explain the diagnosis</h3>
+                        <p>You get the cause, symptoms to confirm, treatment, prevention and urgency.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
 
-            <!-- ===== Disease library ===== -->
-            <section class="info-section" id="library">
-                <h2 class="section-title">What Verdant can detect</h2>
-                <p class="section-intro">
-                    13 plants, 16 diseases and pests, plus healthy leaves. Click a disease to read about it.
-                </p>
+        <!-- ===== Disease library ===== -->
+        <section class="info-section" id="library" aria-labelledby="library-h">
+            <div class="wrap">
+                <h2 class="section-title" id="library-h">Diseases and pests</h2>
+                <p class="section-intro">13 plants, 16 diseases and pests, plus healthy leaves. Pick one to read about it.</p>
                 <div class="library-grid" id="libraryGrid">
                     <!-- Filled from diseases.js -->
                 </div>
                 <div class="disease-detail state-hidden" id="libraryDetail"></div>
-            </section>
+            </div>
+        </section>
 
-            <!-- ===== Accuracy ===== -->
-            <section class="info-section" id="accuracy">
-                <h2 class="section-title">How accurate is it?</h2>
-                <p class="section-intro">
-                    Measured on 239 test photos that the model never saw during training.
-                </p>
-                <div class="metrics-grid">
-                    <div class="metric-card"><span class="metric-value">61%</span><span class="metric-label">Precision</span><span class="metric-help">of the leaves it labels, how many are labelled correctly</span></div>
-                    <div class="metric-card"><span class="metric-value">56%</span><span class="metric-label">Recall</span><span class="metric-help">of all leaves in the photos, how many it finds and labels correctly</span></div>
-                    <div class="metric-card"><span class="metric-value">0.61</span><span class="metric-label">mAP50</span><span class="metric-help">the standard overall score for object detectors (0 to 1)</span></div>
-                </div>
-                <div class="accuracy-notes">
-                    <div class="accuracy-note good">
-                        <h3>✅ Most reliable</h3>
-                        <p>Corn rust and leaf blight, grape (black rot and healthy), strawberry, peach, raspberry and apple rust.</p>
+        <!-- ===== Accuracy ===== -->
+        <section class="info-section" id="accuracy" aria-labelledby="accuracy-h">
+            <div class="wrap">
+                <h2 class="section-title" id="accuracy-h">Accuracy</h2>
+                <p class="section-intro">Measured on 239 field photos the model never saw in training.</p>
+                <div class="accuracy-grid">
+                    <div class="metrics-grid">
+                        <div class="metric-card"><span class="metric-value">61%</span><span class="metric-label">Precision</span><span class="metric-help">Of the leaves it labels, the share labelled right.</span></div>
+                        <div class="metric-card"><span class="metric-value">56%</span><span class="metric-label">Recall</span><span class="metric-help">Of all leaves in the photos, the share it finds.</span></div>
+                        <div class="metric-card"><span class="metric-value">0.61</span><span class="metric-label">mAP50</span><span class="metric-help">The standard overall score for detectors, 0 to 1.</span></div>
                     </div>
-                    <div class="accuracy-note weak">
-                        <h3>⚠️ Least reliable</h3>
-                        <p>Telling tomato diseases apart (early and late blight, leaf mold, Septoria), bell pepper leaf spot and corn gray leaf spot.</p>
+                    <div class="score-card">
+                        <div class="score-card-head">
+                            <h3>Score by disease</h3>
+                            <span class="score-legend">test mAP50</span>
+                        </div>
+                        <ul class="score-list" id="scoreList">
+                            <!-- Filled from diseases.js -->
+                        </ul>
                     </div>
                 </div>
                 <p class="section-footnote">
-                    The test photos come from the PlantDoc dataset: real field photos with cluttered backgrounds,
-                    several leaves and varied light. That is much harder than lab photos of single leaves on plain
-                    backgrounds, so lab-dataset accuracies of 95%+ are not comparable. Each diagnosis card shows
-                    how reliable the model is for that specific disease.
+                    PlantDoc test photos are real field shots with clutter, several leaves and mixed light, which is much
+                    harder than lab photos on plain backgrounds, so lab accuracies of 95% and more do not compare.
                 </p>
-            </section>
+            </div>
+        </section>
 
-            <!-- ===== FAQ ===== -->
-            <section class="info-section" id="faq">
-                <h2 class="section-title">Frequently asked questions</h2>
+        <!-- ===== FAQ + close ===== -->
+        <section class="info-section" id="faq" aria-labelledby="faq-h">
+            <div class="wrap faq-grid">
+                <div class="faq-aside">
+                    <h2 class="section-title" id="faq-h">Questions</h2>
+                    <p class="section-intro">Still unsure? Try it on a leaf from your own garden.</p>
+                    <button type="button" class="btn btn-primary btn-lg" data-pick>
+                        <svg class="icon"><use href="#i-upload"/></svg> Check a leaf
+                    </button>
+                </div>
                 <div class="faq-list">
                     <details class="faq-item">
-                        <summary>Why does the first analysis take so long?</summary>
+                        <summary>Why does the first check take so long?</summary>
                         <p>The demo runs on a free server that sleeps after 15 minutes without visitors. Waking it and
-                        loading the AI model can take up to a minute. After that, each photo takes about 6 seconds.</p>
+                        loading the model can take up to a minute. After that, each photo takes about 6 seconds.</p>
                     </details>
                     <details class="faq-item">
                         <summary>What does the confidence percentage mean?</summary>
-                        <p>It is how sure the model is about its label, not how severe the disease is. A leaf with a
-                        mild infection can be identified with 95% confidence. Results below about 45% confidence
-                        should be treated as a guess.</p>
+                        <p>It is how sure the model is about its label, not how severe the disease is. Treat results
+                        below about 45% as a guess.</p>
                     </details>
                     <details class="faq-item">
-                        <summary>It says "nothing recognised". What should I do?</summary>
-                        <p>The model did not find a leaf it knows. Make sure the plant is one of the 13 supported
-                        plants, then retake the photo closer, in focus and in good light, with one leaf filling most of the frame.</p>
+                        <summary>It says “nothing recognised”. What should I do?</summary>
+                        <p>Check that the plant is one of the 13 supported plants, then retake the photo closer, in focus
+                        and in good light, with one leaf filling most of the frame.</p>
                     </details>
                     <details class="faq-item">
                         <summary>Can I trust the result?</summary>
-                        <p>Use it as a first opinion. It is right most of the time for well-photographed leaves of the
-                        most reliable classes, but it can confuse diseases that look alike. Before spraying anything,
-                        confirm the diagnosis with a local agricultural extension service or plant clinic.</p>
+                        <p>Use it as a first opinion. It can confuse diseases that look alike, so confirm with a local
+                        agricultural extension service or plant clinic before you spray anything.</p>
                     </details>
                     <details class="faq-item">
                         <summary>Do you keep my photos?</summary>
-                        <p>No. Photos are analysed in memory and discarded right away. Nothing is saved on the server.</p>
+                        <p>No. Photos are analysed in memory and discarded right away.</p>
                     </details>
                     <details class="faq-item">
-                        <summary>Why are late blight and early blight not marked as potato or tomato?</summary>
-                        <p>The same pathogen causes the disease on both crops, and the treatment is the same, so
-                        Verdant reports them as one disease.</p>
+                        <summary>Why is late blight not marked as potato or tomato?</summary>
+                        <p>The same pathogen causes it on both crops and the treatment is the same, so Verdant reports one disease.</p>
                     </details>
                     <details class="faq-item">
-                        <summary>What data and model are used?</summary>
+                        <summary>Which data and model does it use?</summary>
                         <p>An Ultralytics YOLO11m model fine-tuned on the PlantDoc dataset (Singh et al., 2020,
                         CC BY 4.0), served with ONNX Runtime. The code is on
                         <a href="https://github.com/gmsabbirahmed1/verdant-crop-disease" target="_blank" rel="noopener">GitHub</a>.</p>
                     </details>
                 </div>
-            </section>
+            </div>
+        </section>
 
-        </div>
     </main>
 
     <!-- ===== Footer ===== -->
-    <footer class="footer">
-        <p>&copy; 2026 <a href="https://github.com/gmsabbirahmed1" target="_blank" rel="noopener">Gm Sabbir Ahmed</a> &middot; Crop Disease Detection System</p>
-        <p class="footer-sub">
-            Trained on the <a href="https://universe.roboflow.com/joseph-nelson/plantdoc/dataset/1" target="_blank" rel="noopener">PlantDoc dataset</a> (CC BY 4.0)
-            &middot; <a href="https://github.com/gmsabbirahmed1/verdant-crop-disease" target="_blank" rel="noopener">Source code</a>
-            &middot; For guidance only; confirm diagnoses with an expert.
-        </p>
+    <footer class="closing footer">
+        <div class="wrap footer-inner">
+            <p>&copy; 2026 <a href="https://github.com/gmsabbirahmed1" target="_blank" rel="noopener">Gm Sabbir Ahmed</a> &middot; Crop Disease Detection System</p>
+            <p class="footer-sub">
+                Trained on the <a href="https://universe.roboflow.com/joseph-nelson/plantdoc/dataset/1" target="_blank" rel="noopener">PlantDoc dataset</a> (CC BY 4.0)
+                &middot; <a href="https://github.com/gmsabbirahmed1/verdant-crop-disease" target="_blank" rel="noopener">Source code</a>
+                &middot; For guidance only; confirm diagnoses with an expert.
+            </p>
+        </div>
     </footer>
 
     <script src="diseases.js"></script>
