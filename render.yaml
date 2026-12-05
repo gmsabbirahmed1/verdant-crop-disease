@@ -6,9 +6,10 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r backend/requirements.txt
-    # One worker holds one copy of the model (~190 MB). Inference is serialised
-    # in the app, so the second thread only keeps the page/assets responsive.
-    startCommand: cd backend && gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
+    # One worker and one thread: the model (~150 MB) plus one inference peaks
+    # around 350 MB, which fits the free plan's 512 MB. A second thread would
+    # get its own glibc malloc arena and push memory over the limit.
+    startCommand: cd backend && gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 1 --timeout 120
     healthCheckPath: /
     autoDeploy: true
     envVars:
@@ -20,3 +21,6 @@ services:
         value: .onrender.com
       - key: VERDANT_ONNX_THREADS
         value: "1"
+      # Fewer malloc arenas = memory freed after one request is reused by the next.
+      - key: MALLOC_ARENA_MAX
+        value: "2"

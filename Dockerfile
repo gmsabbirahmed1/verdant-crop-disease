@@ -10,7 +10,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     DJANGO_DEBUG=0 \
     DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1 \
-    PORT=8000
+    PORT=8000     MALLOC_ARENA_MAX=2
 
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install -r backend/requirements.txt
@@ -24,4 +24,4 @@ EXPOSE 8000
 
 # Set DJANGO_SECRET_KEY and DJANGO_ALLOWED_HOSTS for your host. Without a key,
 # a random one is generated per start (the app keeps no sessions or user data).
-CMD ["sh", "-c", "export DJANGO_SECRET_KEY=\"${DJANGO_SECRET_KEY:-$(python -c 'import secrets; print(secrets.token_urlsafe(50))')}\"; exec gunicorn backend.wsgi:application --bind 0.0.0.0:${PORT} --workers 1 --threads 2 --timeout 120"]
+CMD ["sh", "-c", "export DJANGO_SECRET_KEY=\"${DJANGO_SECRET_KEY:-$(python -c 'import secrets; print(secrets.token_urlsafe(50))')}\"; exec gunicorn backend.wsgi:application --bind 0.0.0.0:${PORT} --workers 1 --threads 1 --timeout 120"]
