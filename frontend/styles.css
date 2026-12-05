@@ -2053,3 +2053,73 @@ body.has-results .tool-card { max-width: 1040px; width: 100%; margin-inline: aut
 }
 .metric-value { font-size: calc(var(--t-h2) * 0.85); }
 .disease-chip:focus-visible, .faq-item summary:focus-visible { outline: 2px solid var(--emerald-400); outline-offset: 2px; }
+
+/* =====================================================================
+   Light theme: <html data-theme="light">. Dark is the default.
+   ===================================================================== */
+html { color-scheme: dark; }
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg-deepest: #f5f7f3;
+  --bg-deep: #eef2ec;
+  --bg-dark: #e7ece5;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f3f8f4;
+  --ink: #0f1a14;
+  --ink-2: #44544b;
+  --line: rgba(15, 26, 20, 0.12);
+  /* Grey text tokens flip to dark ink */
+  --gray-50: #0f1a14;
+  --gray-100: #14211a;
+  --gray-200: #1f2d25;
+  --gray-300: #33433a;
+  --gray-400: #46564d;
+  /* Emerald used as text darkens for contrast on white */
+  --emerald-200: #065f46;
+  --emerald-300: #047857;
+  --emerald-400: #059669;
+}
+
+html[data-theme="light"] .navbar { background: rgba(245, 247, 243, 0.85); }
+html[data-theme="light"] .glass-card {
+  background: #ffffff;
+  box-shadow: 0 30px 60px -36px rgba(15, 26, 20, 0.25), 0 0 0 1px rgba(5, 150, 105, 0.06);
+}
+html[data-theme="light"] .hero {
+  background:
+    radial-gradient(60% 70% at 85% 30%, rgba(16, 185, 129, 0.12), transparent 70%),
+    radial-gradient(40% 50% at 0% 100%, rgba(16, 185, 129, 0.08), transparent 70%);
+}
+html[data-theme="light"] :is(.step-card, .library-card, .metric-card, .score-card, .faq-item,
+  .detection-card, .result-summary, .photo-tips, .fact, .caution-line, .accuracy-note, .stat) {
+  background: #ffffff;
+  border-color: var(--line);
+}
+html[data-theme="light"] :is(.step-card, .library-card, .metric-card):hover { background: #f3faf6; }
+html[data-theme="light"] .info-block { background: #f5f7f3; border-color: var(--line); }
+html[data-theme="light"] :is(.format-badge, .plant-tag) { background: rgba(15, 26, 20, 0.04); border-color: var(--line); }
+html[data-theme="light"] :is(.image-viewport, .detail-close, .btn-reset) { border-color: var(--line); }
+html[data-theme="light"] .image-viewport { background: #eef2ec; }
+html[data-theme="light"] :is(.confidence-bar-track, .score-track) { background: rgba(15, 26, 20, 0.08); }
+html[data-theme="light"] .other-possibilities-header::after,
+html[data-theme="light"] .other-possibilities-header::before { background: var(--line); }
+html[data-theme="light"] .btn-ghost { border-color: rgba(15, 26, 20, 0.2); }
+html[data-theme="light"] .btn-ghost:hover { border-color: var(--emerald-500); }
+html[data-theme="light"] .navbar-links a:hover { background: rgba(15, 26, 20, 0.05); }
+html[data-theme="light"] .upload-zone { background: rgba(16, 185, 129, 0.04); }
+html[data-theme="light"] .disease-detail { background: #ffffff; border-color: var(--line); }
+/* Amber and red text darken on white */
+html[data-theme="light"] :is(.severity-badge.high, .summary-disease, .urgency-high, .severity-badge.conf-low) { color: #b91c1c; }
+html[data-theme="light"] :is(.severity-badge.medium, .urgency-medium, .severity-badge.conf-medium, .disease-chip) { color: #a16207; }
+html[data-theme="light"] .disease-chip { border-color: rgba(161, 98, 7, 0.35); background: rgba(245, 158, 11, 0.08); }
+html[data-theme="light"] .disease-chip:hover,
+html[data-theme="light"] .disease-chip.active { background: rgba(245, 158, 11, 0.16); }
+
+/* Theme switch */
+.theme-toggle { width: 44px; padding: 0; }
+.theme-toggle .i-sun { display: none; }
+html[data-theme="light"] .theme-toggle .i-sun { display: block; }
+html[data-theme="light"] .theme-toggle .i-moon { display: none; }
+body, .navbar, .glass-card, .step-card, .library-card, .metric-card, .score-card, .faq-item {
+  transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease, transform 200ms var(--ease-out);
+}

@@ -204,6 +204,27 @@ document.addEventListener('DOMContentLoaded', () => {
         sections.forEach(s => io.observe(s));
     }
 
+    /** Light and dark theme switch; the choice is saved for the next visit. */
+    function setupThemeToggle() {
+        const root = document.documentElement;
+        const button = document.getElementById('themeToggle');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const apply = (theme) => {
+            root.dataset.theme = theme;
+            const next = theme === 'light' ? 'dark' : 'light';
+            button.setAttribute('aria-label', `Switch to ${next} theme`);
+            button.title = `Switch to ${next} theme`;
+            if (meta) meta.setAttribute('content', theme === 'light' ? '#f5f7f3' : '#060d09');
+        };
+        apply(root.dataset.theme === 'light' ? 'light' : 'dark');
+        button.addEventListener('click', () => {
+            const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+            apply(theme);
+            try { localStorage.setItem('verdant-theme', theme); } catch (e) { /* private mode */ }
+        });
+    }
+
+    setupThemeToggle();
     buildPlantTags();
     buildLibrary();
     buildScoreList();
